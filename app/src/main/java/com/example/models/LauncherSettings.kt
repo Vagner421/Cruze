@@ -110,7 +110,7 @@ data class LauncherSettings(
 
     companion object {
         const val DEFAULT_OBD_MAC = "00:1D:A5:68:98:8C"
-        const val DEFAULT_UPDATE_REPO_SLUG = "Vagner421/meu-app-atualiza-o-"
+        const val DEFAULT_UPDATE_REPO_SLUG = "Vagner421/Cruze"
         const val DEFAULT_CROSSFADE_SECONDS = 3
         const val MIN_CROSSFADE_SECONDS = 0
         const val MAX_CROSSFADE_SECONDS = 10

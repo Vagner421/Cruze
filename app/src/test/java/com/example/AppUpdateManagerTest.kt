@@ -38,7 +38,7 @@ class AppUpdateManagerTest {
         assertTrue(AppUpdateManager.isValidRepoSlug("owner/repo"))
         assertTrue(AppUpdateManager.isValidRepoSlug("my-org/cruze_launcher.android"))
         assertTrue(AppUpdateManager.isValidRepoSlug(LauncherSettings.DEFAULT_UPDATE_REPO_SLUG))
-        assertEquals("Vagner421/meu-app-atualiza-o-", LauncherSettings.DEFAULT_UPDATE_REPO_SLUG)
+        assertEquals("Vagner421/Cruze", LauncherSettings.DEFAULT_UPDATE_REPO_SLUG)
         assertFalse(AppUpdateManager.isValidRepoSlug(""))
         assertFalse(AppUpdateManager.isValidRepoSlug("onlyrepo"))
         assertFalse(AppUpdateManager.isValidRepoSlug("https://github.com/owner/repo"))
@@ -218,8 +218,8 @@ class AppUpdateManagerTest {
                     onExportLogsText = { "" },
                     onClearLogs = {},
                     onResetSettings = {},
-                    currentAppVersionName = "1.0",
-                    currentAppVersionCode = 1L,
+                    currentAppVersionName = "2.0",
+                    currentAppVersionCode = 2L,
                     appUpdateState = AppUpdateState.Idle,
                     onCheckForAppUpdate = { slug -> checkedSlug = slug }
                 )
@@ -227,7 +227,8 @@ class AppUpdateManagerTest {
         }
 
         composeRule.onNodeWithTag("settings_update_card").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Versão instalada: v2.0 (2) • Verificação manual").assertIsDisplayed()
         composeRule.onNodeWithTag("settings_check_update_button").performClick()
-        assertEquals("Vagner421/meu-app-atualiza-o-", checkedSlug)
+        assertEquals("Vagner421/Cruze", checkedSlug)
     }
 }

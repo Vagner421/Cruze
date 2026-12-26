@@ -2,25 +2,25 @@
 
 Repositório configurado como padrão no aplicativo:
 
-`https://github.com/Vagner421/meu-app-atualiza-o-.git` (`Vagner421/meu-app-atualiza-o-`)
+`https://github.com/Vagner421/Cruze.git` (`Vagner421/Cruze`)
 
 ## 1. Enviar o código pelo AI Studio
 
 1. Clique no botão **GitHub** no chat ou na barra superior do Google AI Studio.
 2. Autorize sua conta do GitHub, se ainda não estiver conectada.
-3. Selecione o repositório **`Vagner421/meu-app-atualiza-o-`** (branch `main`).
+3. Selecione o repositório **`Vagner421/Cruze`** (branch `main`).
 4. Confirme o envio (**Push** / sincronizar).
 
 ## 2. Lançar uma nova versão (geração automática do APK)
 
 Sempre que quiser disponibilizar uma atualização para a central multimídia:
 
-1. Aumente `versionCode` e `versionName` em `app/build.gradle.kts` (por exemplo: `versionCode = 2` e `versionName = "1.1.0"`).
+1. Aumente `versionCode` e `versionName` em `app/build.gradle.kts` (por exemplo: `versionCode = 3` e `versionName = "2.1"`).
 2. Envie essa alteração para o GitHub pelo botão **GitHub** do AI Studio.
 3. No GitHub, abra **Releases → Draft a new release** (ou **Create a new release**).
-4. Em **Choose a tag**, digite a tag começando com `v` (ex.: **`v1.1.0`**) e clique em **Create new tag on publish**.
+4. Em **Choose a tag**, digite a tag começando com `v` (ex.: **`v2.1`**) e clique em **Create new tag on publish**.
 5. Preencha o título/notas (opcional) e clique em **Publish release**.
-6. Aguarde a execução do fluxo **Android APK Release** na aba **Actions**. Quando terminar, o arquivo `cruze-launcher-v1.1.0.apk` estará anexado automaticamente à Release.
+6. Aguarde a execução do fluxo **Android APK Release** na aba **Actions**. Quando terminar, o arquivo `cruze-launcher-v2.1.apk` estará anexado automaticamente à Release.
 
 > **Dica:** Você também pode disparar a compilação manualmente em **Actions → Android APK Release → Run workflow** para baixar o APK de teste nos *Artifacts*.
 
@@ -28,7 +28,7 @@ Sempre que quiser disponibilizar uma atualização para a central multimídia:
 
 1. Abra a Cruze Launcher no carro.
 2. Vá em **Configurações → Sistema**.
-3. O campo do repositório já estará preenchido com **`Vagner421/meu-app-atualiza-o-`**.
+3. O campo do repositório já estará preenchido com **`Vagner421/Cruze`**.
 4. Toque em **Verificar atualização** (a verificação é sempre manual, sem consumo em segundo plano).
 5. Se houver uma nova versão, toque em **Baixar e instalar** e confirme no instalador do Android.
 
