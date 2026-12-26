@@ -1,13 +1,25 @@
 name: Android APK Release
 
 on:
+  release:
+    types: [published]
   push:
     tags:
       - "v*"
+      - "[0-9]*"
   workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Tag da Release onde anexar o APK (ex.: 2.1 ou v2.1). Deixe vazio para gerar apenas artifact."
+        required: false
+        type: string
 
 permissions:
   contents: write
+
+concurrency:
+  group: android-release-${{ github.event.release.tag_name || inputs.tag_name || github.ref_name }}
+  cancel-in-progress: true
 
 jobs:
   build-and-release:
@@ -45,18 +57,26 @@ jobs:
 
       - name: Prepare versioned APK asset
         id: apk
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag_name }}
         run: |
           SRC_APK="app/build/outputs/apk/debug/app-debug.apk"
           if [ ! -f "$SRC_APK" ]; then
             echo "Erro: APK não encontrado em $SRC_APK"
             exit 1
           fi
-          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+          if [ -n "$RELEASE_TAG" ]; then
+            TAG_NAME="$RELEASE_TAG"
+          elif [ -n "$INPUT_TAG" ]; then
+            TAG_NAME="$INPUT_TAG"
+          elif [[ "${GITHUB_REF}" == refs/tags/* ]]; then
             TAG_NAME="${GITHUB_REF_NAME}"
           else
             TAG_NAME="manual-${GITHUB_RUN_NUMBER}"
           fi
-          OUT_APK="cruze-launcher-${TAG_NAME}.apk"
+          SAFE_TAG=$(printf '%s' "$TAG_NAME" | tr -c 'A-Za-z0-9._-' '_')
+          OUT_APK="cruze-launcher-${SAFE_TAG}.apk"
           cp "$SRC_APK" "$OUT_APK"
           echo "apk_path=$OUT_APK" >> "$GITHUB_OUTPUT"
           echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
@@ -69,7 +89,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish APK to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/') || inputs.tag_name != ''
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.apk.outputs.tag_name }}

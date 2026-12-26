@@ -18,11 +18,11 @@ Sempre que quiser disponibilizar uma atualização para a central multimídia:
 1. Aumente `versionCode` e `versionName` em `app/build.gradle.kts` (por exemplo: `versionCode = 3` e `versionName = "2.1"`).
 2. Envie essa alteração para o GitHub pelo botão **GitHub** do AI Studio.
 3. No GitHub, abra **Releases → Draft a new release** (ou **Create a new release**).
-4. Em **Choose a tag**, digite a tag começando com `v` (ex.: **`v2.1`**) e clique em **Create new tag on publish**.
+4. Em **Choose a tag**, digite a tag da versão (ex.: **`2.1`** ou **`v2.1`**) e clique em **Create new tag on publish**.
 5. Preencha o título/notas (opcional) e clique em **Publish release**.
-6. Aguarde a execução do fluxo **Android APK Release** na aba **Actions**. Quando terminar, o arquivo `cruze-launcher-v2.1.apk` estará anexado automaticamente à Release.
+6. Aguarde a execução do fluxo **Android APK Release** na aba **Actions**. Quando terminar, o arquivo `cruze-launcher-2.1.apk` estará anexado automaticamente à Release.
 
-> **Dica:** Você também pode disparar a compilação manualmente em **Actions → Android APK Release → Run workflow** para baixar o APK de teste nos *Artifacts*.
+> **Dica:** Você também pode disparar a compilação manualmente em **Actions → Android APK Release → Run workflow** (informando `tag_name`, como `2.1`, para anexar o APK direto a uma Release já existente).
 >
 > **Draft vs Pre-release:** Rascunhos (*Drafts*) **não** aparecem na API pública do GitHub. Para que o app encontre a versão, clique em **Publish release** (mesmo se marcar **Set as a pre-release** — o aplicativo aceita Pre-releases publicadas e exibe um selo indicador).
 
