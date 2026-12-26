@@ -59,8 +59,10 @@ jobs:
               -alias androiddebugkey \
               -keypass android \
               -keyalg RSA \
+              -sigalg SHA256withRSA \
               -keysize 2048 \
               -validity 10000 \
+              -startdate "2020/01/01 00:00:00" \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
@@ -70,7 +72,7 @@ jobs:
       - name: Build APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
-      - name: Prepare versioned APK asset
+      - name: Prepare and verify versioned APK asset
         id: apk
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
@@ -93,6 +95,12 @@ jobs:
           SAFE_TAG=$(printf '%s' "$TAG_NAME" | tr -c 'A-Za-z0-9._-' '_')
           OUT_APK="cruze-launcher-${SAFE_TAG}.apk"
           cp "$SRC_APK" "$OUT_APK"
+          ls -lh "$OUT_APK"
+          BUILD_TOOLS=$(ls -d "${ANDROID_SDK_ROOT:-$ANDROID_HOME}"/build-tools/* 2>/dev/null | sort -V | tail -n1)
+          if [ -n "$BUILD_TOOLS" ] && [ -x "$BUILD_TOOLS/apksigner" ]; then
+            "$BUILD_TOOLS/apksigner" verify --verbose "$OUT_APK" | head -n 12
+          fi
+          sha256sum "$OUT_APK"
           echo "apk_path=$OUT_APK" >> "$GITHUB_OUTPUT"
           echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
 
@@ -101,6 +109,7 @@ jobs:
         with:
           name: ${{ steps.apk.outputs.tag_name }}-apk
           path: ${{ steps.apk.outputs.apk_path }}
+          archive: false
           if-no-files-found: error
 
       - name: Publish APK to GitHub Release
