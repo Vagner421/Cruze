@@ -1,5 +1,6 @@
 package com.example
 
+import androidx.test.core.app.ApplicationProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -324,5 +325,14 @@ class AppUpdateManagerTest {
 
         composeRule.onNodeWithTag("settings_update_available").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("settings_update_prerelease_badge").assertIsDisplayed()
+    }
+
+    @Test
+    fun bundledGitHubRootCas_parseAllCertsAndCreateSslSocketFactory() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val count = AppUpdateManager.countBundledGitHubRoots(context)
+        assertEquals(10, count)
+        val factory = AppUpdateManager.buildGitHubSslSocketFactory(context)
+        assertNotNull(factory)
     }
 }

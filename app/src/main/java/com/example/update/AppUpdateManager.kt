@@ -8,6 +8,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.example.BuildConfig
+import com.example.R
 import com.example.diagnostics.DiagnosticLogger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -26,6 +27,16 @@ import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
+import java.security.KeyStore
+import java.security.cert.CertificateException
+import java.security.cert.CertificateFactory
+import java.security.cert.X509Certificate
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLException
+import javax.net.ssl.SSLSocketFactory
+import javax.net.ssl.TrustManagerFactory
+import javax.net.ssl.X509TrustManager
 
 data class AppReleaseInfo(
     val tagName: String,
@@ -72,6 +83,9 @@ class AppUpdateManager(
     val state: StateFlow<AppUpdateState> = _state.asStateFlow()
 
     private var activeJob: Job? = null
+    private val gitHubSslSocketFactory: SSLSocketFactory? by lazy {
+        buildGitHubSslSocketFactory(context)
+    }
 
     val currentVersionName: String
         get() = runCatching {
@@ -145,9 +159,7 @@ class AppUpdateManager(
                 },
                 onFailure = { err ->
                     logger.warn("AppUpdate", "Falha ao verificar atualização: ${err.message}")
-                    _state.value = AppUpdateState.Error(
-                        err.message ?: "Não foi possível consultar o GitHub Releases."
-                    )
+                    _state.value = AppUpdateState.Error(formatNetworkError(err))
                 }
             )
         }
@@ -179,7 +191,7 @@ class AppUpdateManager(
                         _state.value = AppUpdateState.UpdateAvailable(info)
                     } else {
                         logger.warn("AppUpdate", "Erro no download da atualização: ${err.message}")
-                        _state.value = AppUpdateState.Error(err.message ?: "Falha ao baixar o arquivo APK.")
+                        _state.value = AppUpdateState.Error(formatNetworkError(err))
                     }
                 }
             )
@@ -313,6 +325,7 @@ class AppUpdateManager(
 
     private fun queryGitHubJson(url: String): GitHubHttpResponse {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            applyGitHubTls(this)
             requestMethod = "GET"
             connectTimeout = 10_000
             readTimeout = 15_000
@@ -331,6 +344,24 @@ class AppUpdateManager(
             }
         } finally {
             conn.disconnect()
+        }
+    }
+
+    private fun applyGitHubTls(conn: HttpURLConnection) {
+        if (conn is HttpsURLConnection) {
+            gitHubSslSocketFactory?.let { conn.sslSocketFactory = it }
+        }
+    }
+
+    private fun formatNetworkError(err: Throwable): String {
+        val isTlsError = err is SSLException ||
+            err.cause is SSLException ||
+            (err.message?.contains("CertPathValidatorException", ignoreCase = true) == true) ||
+            (err.message?.contains("Trust anchor", ignoreCase = true) == true)
+        return if (isTlsError) {
+            "Falha no certificado SSL do GitHub. Confira se a data e hora da central estão corretas."
+        } else {
+            err.message ?: "Não foi possível consultar o GitHub Releases."
         }
     }
 
@@ -360,6 +391,7 @@ class AppUpdateManager(
                     throw SecurityException("Redirecionamento bloqueado: domínio não autorizado.")
                 }
                 val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                    applyGitHubTls(this)
                     instanceFollowRedirects = false
                     requestMethod = "GET"
                     connectTimeout = 12_000
@@ -447,6 +479,83 @@ class AppUpdateManager(
     companion object {
         private const val UPDATES_SUBDIR = "updates"
         private val REPO_SLUG_REGEX = Regex("^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$")
+
+        /**
+         * Constrói um SSLSocketFactory que mantém validação TLS e hostname completos,
+         * somando os certificados raiz públicos oficiais do GitHub (Sectigo R46/E46, USERTrust,
+         * DigiCert, ISRG, GlobalSign) aos certificados do sistema — corrigindo erros
+         * CertPathValidatorException em centrais Android antigas sem desativar a segurança.
+         */
+        internal fun buildGitHubSslSocketFactory(context: Context): SSLSocketFactory? {
+            return runCatching {
+                val systemTmf = TrustManagerFactory.getInstance(
+                    TrustManagerFactory.getDefaultAlgorithm()
+                ).apply {
+                    init(null as KeyStore?)
+                }
+                val systemTm = systemTmf.trustManagers.filterIsInstance<X509TrustManager>().firstOrNull()
+
+                val cf = CertificateFactory.getInstance("X.509")
+                val bundledKs = KeyStore.getInstance(KeyStore.getDefaultType()).apply {
+                    load(null, null)
+                }
+                var index = 0
+                context.resources.openRawResource(R.raw.github_root_cas).use { input ->
+                    val certs = cf.generateCertificates(input)
+                    for (cert in certs) {
+                        bundledKs.setCertificateEntry("github_ca_${index++}", cert)
+                    }
+                }
+                if (index == 0) return null
+
+                val bundledTmf = TrustManagerFactory.getInstance(
+                    TrustManagerFactory.getDefaultAlgorithm()
+                ).apply {
+                    init(bundledKs)
+                }
+                val bundledTm = bundledTmf.trustManagers.filterIsInstance<X509TrustManager>().firstOrNull()
+                    ?: return null
+
+                val compositeTm = object : X509TrustManager {
+                    override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {
+                        if (systemTm != null) {
+                            systemTm.checkClientTrusted(chain, authType)
+                        } else {
+                            bundledTm.checkClientTrusted(chain, authType)
+                        }
+                    }
+
+                    override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
+                        if (systemTm != null) {
+                            try {
+                                systemTm.checkServerTrusted(chain, authType)
+                                return
+                            } catch (_: CertificateException) {
+                                // Tenta os certificados raiz públicos oficiais empacotados
+                            }
+                        }
+                        bundledTm.checkServerTrusted(chain, authType)
+                    }
+
+                    override fun getAcceptedIssuers(): Array<X509Certificate> {
+                        val all = mutableListOf<X509Certificate>()
+                        systemTm?.acceptedIssuers?.let { all.addAll(it) }
+                        all.addAll(bundledTm.acceptedIssuers)
+                        return all.toTypedArray()
+                    }
+                }
+
+                SSLContext.getInstance("TLS").apply {
+                    init(null, arrayOf(compositeTm), null)
+                }.socketFactory
+            }.getOrNull()
+        }
+
+        internal fun countBundledGitHubRoots(context: Context): Int {
+            return context.resources.openRawResource(R.raw.github_root_cas).use { input ->
+                CertificateFactory.getInstance("X.509").generateCertificates(input).size
+            }
+        }
 
         fun normalizeRepoSlug(raw: String): String {
             return raw.trim()
