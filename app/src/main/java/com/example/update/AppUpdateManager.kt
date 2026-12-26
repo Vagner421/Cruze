@@ -33,7 +33,8 @@ data class AppReleaseInfo(
     val releaseNotes: String,
     val apkName: String,
     val apkDownloadUrl: String,
-    val apkSizeBytes: Long
+    val apkSizeBytes: Long,
+    val isPreRelease: Boolean = false
 )
 
 sealed class AppUpdateState {
@@ -122,9 +123,9 @@ class AppUpdateManager(
     }
 
     fun checkForUpdate(repoSlug: String) {
-        val cleaned = repoSlug.trim().removePrefix("https://github.com/").removeSuffix("/")
+        val cleaned = normalizeRepoSlug(repoSlug)
         if (!isValidRepoSlug(cleaned)) {
-            _state.value = AppUpdateState.Error("Informe o repositório no formato usuario/repositorio.")
+            _state.value = AppUpdateState.Error("Informe o repositório no formato usuario/repositorio (ou URL do GitHub).")
             return
         }
         activeJob?.cancel()
@@ -253,27 +254,91 @@ class AppUpdateManager(
     }
 
     private fun fetchLatestRelease(repoSlug: String): Result<AppReleaseInfo?> = runCatching {
-        val apiUrl = "https://api.github.com/repos/$repoSlug/releases/latest"
-        val conn = (URL(apiUrl).openConnection() as HttpURLConnection).apply {
+        when (val latest = queryGitHubJson("https://api.github.com/repos/$repoSlug/releases/latest")) {
+            is GitHubHttpResponse.Ok -> {
+                val parsed = parseReleaseLookup(latest.body)
+                return@runCatching when (parsed) {
+                    is ReleaseParseResult.Found -> parsed.info
+                    is ReleaseParseResult.MissingApk -> throw IllegalStateException(
+                        "A release ${parsed.tagName} no GitHub ainda não possui um arquivo .apk anexado."
+                    )
+                    ReleaseParseResult.None -> null
+                }
+            }
+            is GitHubHttpResponse.NotFound -> Unit
+            is GitHubHttpResponse.RateLimited -> throw IllegalStateException(
+                "Limite temporário da API do GitHub atingido. Tente mais tarde."
+            )
+            is GitHubHttpResponse.Unexpected -> throw IllegalStateException(
+                "Resposta inesperada do GitHub (HTTP ${latest.code})."
+            )
+        }
+
+        // Fallback: /releases/latest ignora Pre-releases e retorna 404 quando não há release final
+        when (val listResp = queryGitHubJson("https://api.github.com/repos/$repoSlug/releases?per_page=10")) {
+            is GitHubHttpResponse.Ok -> {
+                when (val parsedList = parseReleasesListJson(listResp.body)) {
+                    is ReleaseParseResult.Found -> return@runCatching parsedList.info
+                    is ReleaseParseResult.MissingApk -> throw IllegalStateException(
+                        "A release ${parsedList.tagName} no GitHub ainda não possui um arquivo .apk anexado."
+                    )
+                    ReleaseParseResult.None -> Unit
+                }
+            }
+            is GitHubHttpResponse.NotFound -> Unit
+            is GitHubHttpResponse.RateLimited -> throw IllegalStateException(
+                "Limite temporário da API do GitHub atingido. Tente mais tarde."
+            )
+            is GitHubHttpResponse.Unexpected -> throw IllegalStateException(
+                "Resposta inesperada do GitHub (HTTP ${listResp.code})."
+            )
+        }
+
+        // Diagnóstico preciso: diferencia repositório ausente/privado de repositório sem Release publicada (ex.: Draft)
+        when (val repoResp = queryGitHubJson("https://api.github.com/repos/$repoSlug")) {
+            is GitHubHttpResponse.Ok -> throw IllegalStateException(
+                "Repositório encontrado, mas não há nenhuma Release publicada (rascunhos/Drafts não aparecem). Publique a release ou Pre-release com um .apk."
+            )
+            is GitHubHttpResponse.NotFound -> throw IllegalStateException(
+                "Repositório '$repoSlug' não encontrado ou privado no GitHub. Verifique o nome e se ele está público."
+            )
+            is GitHubHttpResponse.RateLimited -> throw IllegalStateException(
+                "Limite temporário da API do GitHub atingido. Tente mais tarde."
+            )
+            is GitHubHttpResponse.Unexpected -> throw IllegalStateException(
+                "Resposta inesperada do GitHub ao verificar repositório (HTTP ${repoResp.code})."
+            )
+        }
+    }
+
+    private fun queryGitHubJson(url: String): GitHubHttpResponse {
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 10_000
             readTimeout = 15_000
             setRequestProperty("Accept", "application/vnd.github+json")
             setRequestProperty("User-Agent", "CruzeLauncher/$currentVersionName")
         }
-        try {
-            val code = conn.responseCode
-            when (code) {
-                HttpURLConnection.HTTP_OK -> Unit
-                HttpURLConnection.HTTP_NOT_FOUND -> throw IllegalStateException("Repositório ou release não encontrada no GitHub.")
-                HttpURLConnection.HTTP_FORBIDDEN -> throw IllegalStateException("Limite temporário da API do GitHub atingido. Tente mais tarde.")
-                else -> throw IllegalStateException("Resposta inesperada do GitHub (HTTP $code).")
+        return try {
+            when (val code = conn.responseCode) {
+                HttpURLConnection.HTTP_OK -> {
+                    val body = conn.inputStream.bufferedReader().use { it.readText() }
+                    GitHubHttpResponse.Ok(body)
+                }
+                HttpURLConnection.HTTP_NOT_FOUND -> GitHubHttpResponse.NotFound
+                HttpURLConnection.HTTP_FORBIDDEN -> GitHubHttpResponse.RateLimited
+                else -> GitHubHttpResponse.Unexpected(code)
             }
-            val body = conn.inputStream.bufferedReader().use { it.readText() }
-            parseReleaseJson(body)
         } finally {
             conn.disconnect()
         }
+    }
+
+    private sealed class GitHubHttpResponse {
+        data class Ok(val body: String) : GitHubHttpResponse()
+        data object NotFound : GitHubHttpResponse()
+        data object RateLimited : GitHubHttpResponse()
+        data class Unexpected(val code: Int) : GitHubHttpResponse()
     }
 
     private fun downloadApk(info: AppReleaseInfo): Result<File> = runCatching {
@@ -373,9 +438,25 @@ class AppUpdateManager(
         }.getOrDefault(false)
     }
 
+    internal sealed class ReleaseParseResult {
+        data class Found(val info: AppReleaseInfo) : ReleaseParseResult()
+        data class MissingApk(val tagName: String) : ReleaseParseResult()
+        data object None : ReleaseParseResult()
+    }
+
     companion object {
         private const val UPDATES_SUBDIR = "updates"
         private val REPO_SLUG_REGEX = Regex("^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$")
+
+        fun normalizeRepoSlug(raw: String): String {
+            return raw.trim()
+                .removePrefix("https://github.com/")
+                .removePrefix("http://github.com/")
+                .removePrefix("github.com/")
+                .trim('/')
+                .removeSuffix(".git")
+                .trim()
+        }
 
         fun isValidRepoSlug(slug: String): Boolean = REPO_SLUG_REGEX.matches(slug.trim())
 
@@ -411,20 +492,55 @@ class AppUpdateManager(
         }
 
         internal fun parseReleaseJson(jsonBody: String): AppReleaseInfo? {
-            val obj = JSONObject(jsonBody)
+            return (parseReleaseLookup(jsonBody) as? ReleaseParseResult.Found)?.info
+        }
+
+        internal fun parseReleaseLookup(jsonBody: String): ReleaseParseResult {
+            return parseReleaseObject(JSONObject(jsonBody))
+        }
+
+        internal fun parseReleasesListJson(jsonBody: String): ReleaseParseResult {
+            val array = JSONArray(jsonBody)
+            var firstPublishedTagWithoutApk: String? = null
+            for (i in 0 until array.length()) {
+                val obj = array.optJSONObject(i) ?: continue
+                if (obj.optBoolean("draft", false)) continue
+                when (val result = parseReleaseObject(obj)) {
+                    is ReleaseParseResult.Found -> return result
+                    is ReleaseParseResult.MissingApk -> {
+                        if (firstPublishedTagWithoutApk == null) {
+                            firstPublishedTagWithoutApk = result.tagName
+                        }
+                    }
+                    ReleaseParseResult.None -> Unit
+                }
+            }
+            return if (firstPublishedTagWithoutApk != null) {
+                ReleaseParseResult.MissingApk(firstPublishedTagWithoutApk)
+            } else {
+                ReleaseParseResult.None
+            }
+        }
+
+        private fun parseReleaseObject(obj: JSONObject): ReleaseParseResult {
+            if (obj.optBoolean("draft", false)) return ReleaseParseResult.None
             val tagName = obj.optString("tag_name").trim()
-            if (tagName.isBlank()) return null
+            if (tagName.isBlank()) return ReleaseParseResult.None
             val releaseName = obj.optString("name").trim().ifBlank { tagName }
             val body = obj.optString("body").trim().take(600)
+            val isPreRelease = obj.optBoolean("prerelease", false)
             val assets = obj.optJSONArray("assets") ?: JSONArray()
-            val apkAsset = selectApkAsset(assets) ?: return null
-            return AppReleaseInfo(
-                tagName = tagName,
-                versionName = releaseName,
-                releaseNotes = body,
-                apkName = apkAsset.first,
-                apkDownloadUrl = apkAsset.second,
-                apkSizeBytes = apkAsset.third
+            val apkAsset = selectApkAsset(assets) ?: return ReleaseParseResult.MissingApk(tagName)
+            return ReleaseParseResult.Found(
+                AppReleaseInfo(
+                    tagName = tagName,
+                    versionName = releaseName,
+                    releaseNotes = body,
+                    apkName = apkAsset.first,
+                    apkDownloadUrl = apkAsset.second,
+                    apkSizeBytes = apkAsset.third,
+                    isPreRelease = isPreRelease
+                )
             )
         }
 

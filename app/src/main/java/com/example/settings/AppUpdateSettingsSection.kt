@@ -240,12 +240,30 @@ internal fun AppUpdateSettingsSection(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Nova versão disponível: ${info.tagName}",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = tokens.accentBright
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "Nova versão disponível: ${info.tagName}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = tokens.accentBright
+                                )
+                                if (info.isPreRelease) {
+                                    Text(
+                                        text = "PRE-RELEASE",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = tokens.warning,
+                                        modifier = Modifier
+                                            .background(tokens.surfaceElevated, RoundedCornerShape(4.dp))
+                                            .border(1.dp, tokens.warning, RoundedCornerShape(4.dp))
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                            .testTag("settings_update_prerelease_badge")
+                                    )
+                                }
+                            }
                             Text(
                                 text = buildString {
                                     append(info.apkName)

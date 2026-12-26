@@ -23,6 +23,8 @@ Sempre que quiser disponibilizar uma atualização para a central multimídia:
 6. Aguarde a execução do fluxo **Android APK Release** na aba **Actions**. Quando terminar, o arquivo `cruze-launcher-v2.1.apk` estará anexado automaticamente à Release.
 
 > **Dica:** Você também pode disparar a compilação manualmente em **Actions → Android APK Release → Run workflow** para baixar o APK de teste nos *Artifacts*.
+>
+> **Draft vs Pre-release:** Rascunhos (*Drafts*) **não** aparecem na API pública do GitHub. Para que o app encontre a versão, clique em **Publish release** (mesmo se marcar **Set as a pre-release** — o aplicativo aceita Pre-releases publicadas e exibe um selo indicador).
 
 ## 3. Atualizar na central multimídia
 

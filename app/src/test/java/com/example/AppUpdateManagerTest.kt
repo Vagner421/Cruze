@@ -47,6 +47,14 @@ class AppUpdateManagerTest {
     }
 
     @Test
+    fun normalizeRepoSlug_stripsGithubUrlAndGitSuffix() {
+        assertEquals("Vagner421/Cruze", AppUpdateManager.normalizeRepoSlug("https://github.com/Vagner421/Cruze.git"))
+        assertEquals("Vagner421/Cruze", AppUpdateManager.normalizeRepoSlug("http://github.com/Vagner421/Cruze/"))
+        assertEquals("Vagner421/Cruze", AppUpdateManager.normalizeRepoSlug("github.com/Vagner421/Cruze.git"))
+        assertEquals("Vagner421/Cruze", AppUpdateManager.normalizeRepoSlug("  Vagner421/Cruze  "))
+    }
+
+    @Test
     fun isNewerVersion_comparesSemanticAndShortVersionsAccurately() {
         assertTrue(AppUpdateManager.isNewerVersion("v1.2.0", "1.0"))
         assertTrue(AppUpdateManager.isNewerVersion("1.0.1", "1.0"))
@@ -122,6 +130,54 @@ class AppUpdateManagerTest {
             }
         """.trimIndent()
         assertNull(AppUpdateManager.parseReleaseJson(withoutApk))
+    }
+
+    @Test
+    fun parseReleasesListJson_skipsDraftsAndSelectsLatestPreRelease() {
+        val json = """
+            [
+              {
+                "tag_name": "v2.2-draft",
+                "draft": true,
+                "prerelease": false,
+                "assets": [
+                  {
+                    "name": "cruze-v2.2-draft.apk",
+                    "browser_download_url": "https://github.com/Vagner421/Cruze/releases/download/v2.2-draft/cruze-v2.2-draft.apk",
+                    "size": 5000000
+                  }
+                ]
+              },
+              {
+                "tag_name": "v2.1-beta",
+                "name": "Cruze 2.1 Beta",
+                "draft": false,
+                "prerelease": true,
+                "body": "Versão de teste.",
+                "assets": [
+                  {
+                    "name": "cruze-v2.1-beta.apk",
+                    "browser_download_url": "https://github.com/Vagner421/Cruze/releases/download/v2.1-beta/cruze-v2.1-beta.apk",
+                    "size": 9000000
+                  }
+                ]
+              }
+            ]
+        """.trimIndent()
+        val found = AppUpdateManager.parseReleasesListJson(json)
+        assertTrue(found is AppUpdateManager.ReleaseParseResult.Found)
+        val info = (found as AppUpdateManager.ReleaseParseResult.Found).info
+        assertEquals("v2.1-beta", info.tagName)
+        assertTrue(info.isPreRelease)
+
+        val onlyDrafts = """[{"tag_name":"v2.1","draft":true,"prerelease":false,"assets":[]}]"""
+        assertEquals(AppUpdateManager.ReleaseParseResult.None, AppUpdateManager.parseReleasesListJson(onlyDrafts))
+
+        val missingApk = """[{"tag_name":"v2.1","draft":false,"prerelease":true,"assets":[]}]"""
+        assertEquals(
+            AppUpdateManager.ReleaseParseResult.MissingApk("v2.1"),
+            AppUpdateManager.parseReleasesListJson(missingApk)
+        )
     }
 
     @Test
@@ -230,5 +286,43 @@ class AppUpdateManagerTest {
         composeRule.onNodeWithText("Versão instalada: v2.0 (2) • Verificação manual").assertIsDisplayed()
         composeRule.onNodeWithTag("settings_check_update_button").performClick()
         assertEquals("Vagner421/Cruze", checkedSlug)
+    }
+
+    @Test
+    fun settingsSystemTab_showsPreReleaseBadgeWhenApplicable() {
+        val preRelease = AppReleaseInfo(
+            tagName = "v2.1-beta",
+            versionName = "Cruze 2.1 Beta",
+            releaseNotes = "Ajustes de pré-lançamento.",
+            apkName = "cruze-2.1-beta.apk",
+            apkDownloadUrl = "https://github.com/Vagner421/Cruze/releases/download/v2.1-beta/cruze-2.1-beta.apk",
+            apkSizeBytes = 8_388_608L,
+            isPreRelease = true
+        )
+        composeRule.setContent {
+            CruzeLauncherTheme(settings = LauncherSettings(), isNightHours = true) {
+                SettingsScreen(
+                    settings = LauncherSettings(),
+                    telemetrySnapshot = TelemetrySnapshot(),
+                    installedApps = emptyList(),
+                    diagnosticLogs = emptyList(),
+                    recoveryCount = 0,
+                    initialCategory = SettingsCategory.SYSTEM,
+                    onUpdateSettings = {},
+                    onSaveShortcut = {},
+                    onOpenLibrary = {},
+                    onOpenObdConfig = {},
+                    onExportLogsText = { "" },
+                    onClearLogs = {},
+                    onResetSettings = {},
+                    currentAppVersionName = "2.0",
+                    currentAppVersionCode = 2L,
+                    appUpdateState = AppUpdateState.UpdateAvailable(preRelease)
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("settings_update_available").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("settings_update_prerelease_badge").assertIsDisplayed()
     }
 }
