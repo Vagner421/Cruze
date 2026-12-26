@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Emerald automotive tachometer arc inside 66dp safe zone -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#10B981"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:pathData="M29,71 A32,32 0 1,1 79,71" />
+    <!-- Subtle inner dial tick ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#475569"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M35,66 A24,24 0 1,1 73,66" />
+    <!-- Crisp silver-white centered audio play/media symbol -->
+    <path
+        android:fillColor="#E8ECEF"
+        android:pathData="M47,43 L66,54 L47,65 Z" />
+</vector>

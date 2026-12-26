@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cruze Launcher</string>
+
+    <!-- Barra Superior -->
+    <string name="top_brand_wordmark">CRUZE</string>
+
+    <!-- Barra Inferior Persistente (6 botões) -->
+    <string name="nav_home">HOME</string>
+    <string name="nav_apps">APPS</string>
+    <string name="nav_telemetry">TELEMETRIA</string>
+    <string name="nav_player">PLAYER</string>
+    <string name="nav_shortcut_1_default">ATALHO 1</string>
+    <string name="nav_shortcut_2_default">ATALHO 2</string>
+
+    <!-- Player & Home -->
+    <string name="now_playing_header">TOCANDO AGORA</string>
+    <string name="source_local_music">MÚSICA LOCAL</string>
+    <string name="source_usb_music">ÁUDIO USB</string>
+    <string name="cd_album_art">Capa do álbum</string>
+    <string name="cd_previous_track">Faixa anterior</string>
+    <string name="cd_play_pause">Reproduzir ou pausar</string>
+    <string name="cd_next_track">Próxima faixa</string>
+    <string name="cd_repeat">Alternar modo repetir</string>
+    <string name="cd_mute">Silenciar áudio</string>
+    <string name="cd_volume">Controle de volume</string>
+    <string name="cd_open_player">Abrir player completo</string>
+    <string name="cd_open_library">Abrir biblioteca musical</string>
+    <string name="player_empty_title">Nenhuma música em reprodução</string>
+    <string name="player_empty_subtitle">Abra a biblioteca para selecionar faixas locais</string>
+
+    <!-- Telemetria -->
+    <string name="telemetry_speed_label">VELOCIDADE</string>
+    <string name="telemetry_rpm_label">RPM DO MOTOR</string>
+    <string name="telemetry_rpm_unit">x1000 rpm</string>
+    <string name="telemetry_temp_label">TEMPERATURA DO MOTOR</string>
+    <string name="telemetry_consumption_label">CONSUMO DE COMBUSTÍVEL</string>
+    <string name="telemetry_unavailable_value">--</string>
+    <string name="telemetry_unavailable_status">Indisponível</string>
+    <string name="telemetry_real_badge">OBD-II 00:1D:A5:68:98:8C</string>
+    <string name="cd_open_telemetry">Abrir Telemetria</string>
+    <string name="cd_switch_wallpaper">Segurar para trocar papel de parede</string>
+    <string name="cd_dismiss_alert">Fechar aviso</string>
+
+    <!-- Biblioteca & Quarentena -->
+    <string name="library_title">BIBLIOTECA MUSICAL</string>
+    <string name="library_breadcrumb_root">MÍDIA</string>
+    <string name="library_play_all">REPRODUZIR PASTA</string>
+    <string name="library_badge_playing">TOCANDO</string>
+    <string name="library_badge_paused">PAUSADA</string>
+    <string name="library_mini_playing_prefix">Reproduzindo:</string>
+    <string name="player_open_folders">Pastas</string>
+    <string name="library_scanning">Indexando músicas do pendrive USB…</string>
+    <string name="library_empty">Nenhuma música encontrada no pendrive USB</string>
+    <string name="quarantine_title">QUARENTENA DE ARQUIVOS</string>
+    <string name="quarantine_confirm_delete">Confirmar exclusão definitiva</string>
+
+    <!-- Apps & Atalhos -->
+    <string name="apps_title">APLICATIVOS</string>
+    <string name="apps_empty">Nenhum aplicativo encontrado</string>
+    <string name="apps_launch_error">Aplicativo não instalado ou indisponível</string>
+
+    <!-- Configurações -->
+    <string name="settings_title">CONFIGURAÇÕES</string>
+    <string name="settings_category_appearance">Aparência</string>
+    <string name="settings_category_music">Música</string>
+    <string name="settings_category_telemetry">Telemetria</string>
+    <string name="settings_category_shortcuts">Atalhos</string>
+    <string name="settings_category_system">Sistema</string>
+
+    <!-- Equalizador -->
+    <string name="player_open_eq">EQ</string>
+    <string name="cd_open_equalizer">Abrir equalizador</string>
+    <string name="cd_back">Voltar</string>
+    <string name="eq_title">EQUALIZADOR</string>
+    <string name="eq_reset_flat">Zerar</string>
+    <string name="eq_bands_title">BANDAS DE FREQUÊNCIA</string>
+    <string name="eq_bass_boost">Reforço de Graves</string>
+    <string name="eq_virtualizer">Efeito 3D (Virtualizer)</string>
+    <string name="eq_loudness">Ganho Extra (Loudness)</string>
+    <string name="eq_balance">Balanço E / D</string>
+    <string name="eq_balance_center">Centro</string>
+    <string name="eq_unavailable">Indisponível</string>
+    <string name="eq_bands_unavailable_desc">Equalizador de bandas indisponível neste dispositivo</string>
+    <string name="eq_waiting_session_hint">Ajustes salvos automaticamente • Inicie uma música para aplicar no hardware de áudio</string>
+
+    <!-- Mapa GPS & Offline -->
+    <string name="gps_title">MAPA GPS</string>
+    <string name="gps_offline_maps">Mapas offline</string>
+    <string name="gps_center_car">Centralizar no veículo</string>
+    <string name="gps_zoom_in">Aumentar zoom</string>
+    <string name="gps_zoom_out">Reduzir zoom</string>
+    <string name="gps_orientation_north">Norte para cima</string>
+    <string name="gps_orientation_heading">Direção para cima</string>
+    <string name="gps_3d_mode_on">Ativar visão 3D de condução</string>
+    <string name="gps_3d_mode_off">Voltar para visão 2D superior</string>
+    <string name="gps_permission_title">Permissão de localização necessária</string>
+    <string name="gps_permission_desc">Conceda acesso ao GPS para exibir sua posição, velocidade e bússola ao vivo no mapa.</string>
+    <string name="gps_permission_button">Conceder permissão</string>
+    <string name="gps_disabled_title">GPS do dispositivo desativado</string>
+    <string name="gps_disabled_desc">Ative a localização nas configurações do Android para receber sinal de satélite.</string>
+</resources>

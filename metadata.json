@@ -1,0 +1,6 @@
+{
+  "name": "Cruze Launcher",
+  "description": "OEM-style 2DIN automotive multimedia launcher with local music player, library indexer, vehicle telemetry, app drawer, and customizable shortcuts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

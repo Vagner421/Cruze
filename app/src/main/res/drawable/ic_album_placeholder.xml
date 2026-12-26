@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="240dp"
+    android:height="240dp"
+    android:viewportWidth="240"
+    android:viewportHeight="240">
+    <!-- Deep monochrome minimalist horizon artwork (no cars, no people, no maps) -->
+    <path android:pathData="M0,0h240v240h-240z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="120"
+                android:startY="0"
+                android:endX="120"
+                android:endY="150"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FF2E343A" />
+                <item android:offset="0.65" android:color="#FF4A525A" />
+                <item android:offset="1.0" android:color="#FF5F6870" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Soft misty cloud arcs -->
+    <path
+        android:fillColor="#18FFFFFF"
+        android:pathData="M0,86 Q60,64 130,82 T240,74 L240,148 L0,148 Z" />
+    <path
+        android:fillColor="#14000000"
+        android:pathData="M0,50 Q80,32 160,54 T240,42 L240,110 L0,110 Z" />
+    <!-- Calm sea / horizon reflection -->
+    <path android:pathData="M0,148h240v92h-240z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="120"
+                android:startY="148"
+                android:endX="120"
+                android:endY="240"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FF282E34" />
+                <item android:offset="1.0" android:color="#FF111417" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Subtle horizon shimmer line -->
+    <path
+        android:fillColor="#44CBD5E1"
+        android:pathData="M0,147.5h240v1.5h-240z" />
+    <!-- Minimalist audio disc ring subtle watermark -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#1FFFFFFF"
+        android:strokeWidth="1.2"
+        android:pathData="M120,90 A58,58 0 1,0 120,206 A58,58 0 1,0 120,90 Z" />
+</vector>
