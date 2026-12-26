@@ -36,6 +36,10 @@ Sempre que quiser disponibilizar uma atualização para a central multimídia:
 
 ## Observação sobre assinatura do APK
 
-O Android exige que a atualização tenha a **mesma assinatura** do aplicativo já instalado. Por isso, o fluxo automático restaura `debug.keystore.base64` para gerar o APK compatível com as instalações vindas do AI Studio, sem precisar configurar *Secrets*.
+O Android exige que a atualização tenha a **mesma assinatura** do aplicativo já instalado. No GitHub Actions, o fluxo tenta usar a chave nesta ordem:
+
+1. Secret **`DEBUG_KEYSTORE_BASE64`** (em **Settings → Secrets and variables → Actions** — recomendado para que todas as Releases futuras atualizem por cima sem precisar reinstalar).
+2. Arquivo `debug.keystore.base64` na raiz do repositório, caso esteja presente.
+3. Geração automática de uma chave temporária de debug (permite gerar o APK imediatamente, mas não atualiza por cima de uma instalação assinada com outra chave).
 
 Se no futuro você decidir usar uma chave privada própria de produção (`release`), configure-a nos *Secrets* do GitHub e saiba que será necessário desinstalar uma única vez a versão de depuração antes de migrar.
